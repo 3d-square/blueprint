@@ -10,14 +10,10 @@
 struct branch_panel{
    int x, y;
    int width, height;
-   char link_midpoint_1[10];
-   char link_midpoint_2[10];
-   int mpl1;
-   int mpl2;
    int focus;
    BRANCH_FLOW *branch;
-   BUTTON btn1;
-   BUTTON btn2;
+   BUTTON link_btns[20];
+   char link_midpoints[20][10];
    BUTTON delete;
 } branch_panel;
 
@@ -43,11 +39,8 @@ void init_panels(){
       .y = y_offset,
       .width = 200,
       .height = height,
-      .mpl1 = 0,
-      .mpl2 = 0,
       .focus = 0,
-      .link_midpoint_1 = {0},
-      .link_midpoint_2 = {0},
+      .link_midpoints = {0},
       .branch = NULL,
       .btn1 = create_button(x + 7, y_offset + 75, 15, 15, "X", 15, WHITE, CENTER_JUSTIFY),
       .btn2 = create_button(x + 7, y_offset + 125, 15, 15, "X", 15, WHITE, CENTER_JUSTIFY),
@@ -91,11 +84,14 @@ void show_branch_flow(){
    sprintf(buffer, "(%d, %d)", branch_panel.branch->x, branch_panel.branch->y);
    DrawText(buffer, x + 100 - MeasureText(buffer, 15)/2, y + 35, 15, WHITE);
 
+   for(int i = 0; i < branch_panel.branch->num_links; ++i){
+       sprintf(buffer, "Set: %s (%d, %d)", branch_panel.branch->links[i].to->uuid, branch_panel.branch->links[i].to->x, branch_panel.branch->links[i].to->y);
+      DrawText(buffer, x + 25, y + 75 + (50 * i), 15, WHITE);
+   }
+/*
    if(branch_panel.branch->yes.to == NULL){
       DrawText("Not Set", x + 25, y + 75, 15, WHITE);
    }else{
-      sprintf(buffer, "Set: %s (%d, %d)", branch_panel.branch->yes.to->uuid, branch_panel.branch->yes.to->x, branch_panel.branch->yes.to->y);
-      DrawText(buffer, x + 25, y + 75, 15, WHITE);
    }
 
    if(branch_panel.branch->no.to == NULL){
@@ -104,9 +100,10 @@ void show_branch_flow(){
       sprintf(buffer, "Set: %s (%d, %d)", branch_panel.branch->no.to->uuid, branch_panel.branch->no.to->x, branch_panel.branch->no.to->y);
       DrawText(buffer, x + 25, y + 125, 15, WHITE);
    }
-
-   draw_button(&branch_panel.btn1);
-   draw_button(&branch_panel.btn2);
+*/
+   for(int i = 0; i < branch_panel.branch->num_links; ++i){
+      draw_button(&branch_panel.link_btns[i]);
+   }
    draw_button(&branch_panel.delete);
 }
 

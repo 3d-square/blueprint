@@ -8,10 +8,18 @@
 extern char file_name[64];
 
 void branch_flow_info(BRANCH_FLOW *flow, BRANCH_INFO *info){
+   memset(info, 0, sizeof(BRANCH_INFO));
    info->x = flow->x;
    info->y =  flow->y;
    strcpy(info->uuid, flow->uuid);
    info->btype = flow->btype;
+   for(int i = 0; i < flow->num_links; ++i){
+      info->links[i].x = flow->links[i].midx;
+      info->links[i].y = flow->links[i].midy;
+      strcpy(info->links[i].uuid, flow->links[i].to->uuid);
+   }
+   info->num_links = flow->num_links;
+   /*  
    info->yes_midy = flow->yes.midy;
    info->yes_midx = flow->yes.midx;
    if(flow->yes.to){
@@ -26,6 +34,7 @@ void branch_flow_info(BRANCH_FLOW *flow, BRANCH_INFO *info){
    }else{
       info->no_to_uuid[0] = '\0';
    }
+   */
 }
 
 void node_flow_info(NODE_FLOW *flow, NODE_INFO *info){
@@ -156,6 +165,10 @@ int load_model(GEN_FLOW *nodes[], int *length){
          }
       }else if(nodes[i]->type == BRANCH){
          BRANCH_FLOW *branch = (BRANCH_FLOW *)nodes[i];
+         for(int j = 0; j < infos[i].branch_info.num_links; ++j){
+            link_from_uuid(nodes[i], &branch->links[j], infos[i].branch_info.links[j].uuid, infos[i].branch_info.links[j].x, infos[i].branch_info.links[j].y, nodes, *length);
+         }
+/*
          if(infos[i].branch_info.yes_to_uuid[0]){
             link_from_uuid(nodes[i], &branch->yes, infos[i].branch_info.yes_to_uuid, infos[i].branch_info.yes_midx, infos[i].branch_info.yes_midy, nodes, *length);
          }else{
@@ -166,6 +179,7 @@ int load_model(GEN_FLOW *nodes[], int *length){
          }else{
             branch->no = (FLOW_LINK){0};
          }
+*/
       }else{
          fprintf(stderr, "Unimplemented node\n");
          exit(1);

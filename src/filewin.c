@@ -60,7 +60,6 @@ int update_filewin_info(FILEWIN *filewin, GEN_FLOW *graph[], int *num_nodes){
       }
    }
 
-
    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
       int button_height = GetFontDefault().baseSize + 4;
       if(button_collision(&filewin->close)){

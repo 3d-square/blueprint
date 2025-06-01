@@ -74,8 +74,12 @@ typedef struct _branch_flow{
    BRANCH_TYPE btype;
    BYTES lhs; // Usually changeable value
    BYTES rhs; // Usually constant value
+   /*
    FLOW_LINK yes;
    FLOW_LINK no;
+   */
+   FLOW_LINK links[20]; 
+   int num_links;
 } BRANCH_FLOW;
 
 typedef struct _node_flow{
@@ -130,14 +134,18 @@ typedef struct _filewin{
 
 /* Begin Model Saving Structures */
 
+typedef struct _link_info{
+   int x, y;
+   int width, height;
+   char uuid[16];
+} LINK_INFO;
+
 typedef struct _branch_info{
    int x, y;
    char uuid[16];
    BRANCH_TYPE btype;  
-   int yes_midx, yes_midy;
-   char yes_to_uuid[16];
-   int no_midx, no_midy;
-   char no_to_uuid[16];
+   LINK_INFO links[20];
+   int num_links;
 } BRANCH_INFO;
 
 typedef struct _node_info{
