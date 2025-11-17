@@ -79,8 +79,8 @@ void remove_node(GEN_FLOW *removed, GEN_FLOW *nodes[], int length){
    for(int i = 0; i < length; ++i){
       if(nodes[i]->type == NODE){
          NODE_FLOW *node = (NODE_FLOW *)nodes[i];
-         for(int j = 0; j < node->num_links; ++i){
-            if(node->links[i].to == removed){
+         for(int j = 0; j < node->num_links; ++j){
+            if(node->links[j].to == removed){
                // Remove link
                for(int k = j; k + 1 < node->num_links; ++k){
                   node->links[k] = node->links[k + 1];
@@ -137,7 +137,7 @@ void draw_link(FLOW_LINK *link, Color color){
    }
 
    if(starty < endy){
-      UNIMPLEMENTED("Drawing Link");
+      // Do nothing
    }else{
       if(link->to->type == NODE){
          endy += text_height + 4;
@@ -227,7 +227,7 @@ GEN_FLOW *get_node_at(GEN_FLOW *nodes[], int num_nodes, int x, int y){
             return nodes[i];
          }
       }else{
-         UNIMPLEMENTED("");
+         UNIMPLEMENTED("NODE TYPE IN GET NODE");
       }
    }
 

@@ -57,7 +57,6 @@ void show_node_flow(){
 
    DrawRectangle(x, y, node_panel.width, node_panel.height, DARKGRAY);
    DrawRectangleLines(x, y, node_panel.width, node_panel.height, BLACK);
-   DrawRectangleLines(x + 13, y + 100, 100, text_height + 8, BLACK);
 
    // Draw coordinates of the Node being viewed
    DrawText(title_str, x + (node_panel.width / 2) - (title_width / 2), y + 5, 20, WHITE);
@@ -66,6 +65,7 @@ void show_node_flow(){
 
    // one for each link
    for(int i = 0; i < node_panel.node->num_links; ++i){
+      DrawRectangleLines(x + 13, y + 100 + (i * 30), 100, text_height + 8, BLACK);
       DrawText(node_panel.midpoints[i], x + 17, y + 105 + (i * 30), 10, WHITE); // Coords
       sprintf(buffer, "Set: %s (%d, %d)", node_panel.node->links[i].to->uuid, node_panel.node->links[i].to->x, node_panel.node->links[i].to->y);
       DrawText(buffer, x + 25, y + 75 + (i * 30), 15, WHITE);
@@ -147,7 +147,7 @@ int update_node_panel(GEN_FLOW *nodes[], int *length){
 
                reset_node_panel();
                break;
-            }else if(is_mouse_collision(node_panel.x + 13, node_panel.y + 100 + (i * 30), 100, text_height + 8)){
+            }else if(is_mouse_collision(node_panel.x + 13, node_panel.y + 100 + (i * 60), 100, text_height + 8)){
                update_text_field(node_panel.midpoints[i], 9);
                do_coordinate_enter(node_panel.midpoints[i], &node_panel.node->links[i].midx, &node_panel.node->links[i].midy);
             }
