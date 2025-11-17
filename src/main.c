@@ -23,10 +23,6 @@ void rmb_menu_option_selection(OPTION_MENU *menu){
             mod_index = num_nodes;
             nodes[num_nodes++] = create_node("Mouse", mouse_position.x, max(menu->y - 15, 0));
             break;
-         case 1: // create branch_flow
-            mod_index = num_nodes;
-            nodes[num_nodes++] = create_branch(EQ, mouse_position.x,  max(menu->y - 15, 0));
-            break;
          case -1:
             break;
       }
@@ -76,7 +72,8 @@ int main(void)
          if(status == 1){
             if(file_name_box.length > 0){
                strcpy(file_name, file_name_box.text);
-               save_model(nodes, num_nodes);
+               printf("TODO(): Save\n");
+               // save_model(nodes, num_nodes);
                file_name_box.selected = 0;
                save_window = 0;
             }else{
@@ -114,27 +111,7 @@ int main(void)
                set_global_message("Link Node");
                global_status = 1;
             }else{
-               mod_index = uuid_to_index(here->uuid, nodes, num_nodes);
-               if(((BRANCH_FLOW *)here)->yes.to == NULL){
-                  if(mod_index == -1){
-                     // do some error handling
-                     // maybe reset state
-                     //
-                     link = 0;
-                  }else{
-                     link = -1;
-                  }              
-               }else if(((BRANCH_FLOW *)here)->no.to == NULL){
-                  if(mod_index == -1){
-                     // do some error handling
-                     // maybe reset state
-                     //
-                     link = 0;
-                  }else{
-                     link = -2;
-                  }
-               }
-               set_global_message("Link Branch");
+               set_global_message("Unimplemented Flow Type");
                global_status = 1;
             }
 
@@ -153,38 +130,15 @@ int main(void)
                link_node = get_node_at(nodes, num_nodes, mouse_position.x, mouse_position.y);
 
                if(link_node != NULL){
-                  set_node_link((NODE_FLOW *)nodes[mod_index], link_node);
-                     reset_node_panel();
+                  append_node_link((NODE_FLOW *)nodes[mod_index], link_node);
+                  reset_node_panel();
                }else{
                   set_global_message("No Node Found");
                }
                link = 0;
                global_status = 0;
             }else if(link != 0){
-               DISPLAY_MOUSE_POSITION();
-               if(link == -1){
-                  link_node = get_node_at(nodes, num_nodes, mouse_position.x, mouse_position.y);
-                  if(link_node != NULL){
-                     link = ((BRANCH_FLOW *)nodes[mod_index])->no.to == NULL ? -2 : 0; // Handle case where yes is true and no is false
-                     ((BRANCH_FLOW *)nodes[mod_index])->yes = create_link_from(nodes[mod_index], link_node);
-
-                     reset_branch_panel();
-                  }else{
-                     set_global_message("No Node Found");
-                     link = 0;
-                  }
-               }else if(link == -2){
-                  link_node = get_node_at(nodes, num_nodes, mouse_position.x, mouse_position.y);
-                  if(link_node != NULL && link_node != ((BRANCH_FLOW *)nodes[mod_index])->yes.to){
-                     ((BRANCH_FLOW *)nodes[mod_index])->no = create_link_from(nodes[mod_index], link_node);
-                     reset_branch_panel();
-
-                  }else{
-                     set_global_message("No Node Found");
-                  }
-                  link = 0;
-               }
-               global_status = 0;
+               set_global_message("Unimplemented");
             }else if(rmb_menu.visible){
                if(is_mouse_collision(rmb_menu.x, rmb_menu.y, rmb_menu.width, rmb_menu.height)){
                   if(button_collision(&rmb_menu.close)){
@@ -211,7 +165,6 @@ int main(void)
 
          draw_button(&save);
          draw_button(&load_file);
-         show_branch_flow();
          show_node_flow();
          draw_option_menu(&rmb_menu);
          draw_filewin(&select_file);

@@ -5,6 +5,9 @@
 for(int _i = index; _i < length - 1; ++_i){\
    array[_i] = array[_i + 1];\
 }\
+
+#define UNIMPLEMENTED(msg) fprintf(stderr, "Unimplemented functionality(" msg ") at %s:%s:%d\n", __FILE__, __func__, __LINE__)
+
 // x, y marks the top left corner of the rectangle
 
 #undef max

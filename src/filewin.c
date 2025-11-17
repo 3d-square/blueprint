@@ -69,9 +69,10 @@ int update_filewin_info(FILEWIN *filewin, GEN_FLOW *graph[], int *num_nodes){
          strcpy(file_name, filewin->load_file);
          printf("loding %s\n", file_name);
          free_graph(graph, *num_nodes);
-         clear_branch_panel();
          clear_node_panel();
-         int status = load_model(graph, num_nodes);
+         // int status = load_model(graph, num_nodes);
+         int status = -1;
+         printf("TODO(); Load File");
    
          if(status == -1){
             set_global_message("Unable to open file");

@@ -12,7 +12,6 @@ int node_id = 0;
 
 char *gen_type_str(FLOW type){
    switch(type){
-      case BRANCH: return "BRANCH_FLOW";
       case NODE: return "NODE_FLOW";
    }
 
@@ -28,34 +27,6 @@ void print_link(FLOW_LINK *link){
    );
 }
 
-void set_branch_links(BRANCH_FLOW *branch, GEN_FLOW *yes, GEN_FLOW *no){
-   if(branch == NULL) return;
-
-   if(yes) branch->yes = create_link_from(branch, yes);
-   else branch->yes = empty_link();
-
-   if(no) branch->no = create_link_from(branch, no);
-   else branch->no = empty_link();
-}
-
-GEN_FLOW *create_branch(BRANCH_TYPE btype, int x, int y){
-   BRANCH_FLOW branch = {
-      .type = BRANCH,
-	   .btype = btype,
-	   .x = x,
-	   .y = y,
-      .yes = {0},
-      .no = {0},
-   };
-   GEN_FLOW *result = calloc(1, sizeof(BRANCH_FLOW));
-   assert(result);
-   memcpy(result, &branch, sizeof(BRANCH_FLOW));
-   sprintf(result->uuid, "B%d", node_id++);
-   
-
-   return result;
-}
-
 GEN_FLOW *create_node(char *value, int x, int y){
    int text_height = GetFontDefault().baseSize;
    int text_width = MeasureText(value, font_size);
@@ -68,7 +39,8 @@ GEN_FLOW *create_node(char *value, int x, int y){
       .type = NODE,
 	   .x = x,
 	   .y = y,
-      .next = {0},
+      .links = {},
+      .num_links = 0,
       .width = text_width + 4,
       .height = text_height + 4,
       .text_width = text_width,
@@ -84,24 +56,16 @@ GEN_FLOW *create_node(char *value, int x, int y){
 
 void free_graph(GEN_FLOW *nodes[], int num_nodes){
    for(int i = 0; i < num_nodes; ++i){
-      if(nodes[i]->type == BRANCH){
-         delete_branch((BRANCH_FLOW *)nodes[i]);
-      }else{
-         delete_node((NODE_FLOW *)nodes[i]);
-      }
+      delete_node((NODE_FLOW *)nodes[i]);
    }
 }
 
 void delete_flow(GEN_FLOW *flow){
-   if(flow->type == BRANCH) delete_branch((BRANCH_FLOW *)flow);
-   else delete_node((NODE_FLOW *)flow);
+   delete_node((NODE_FLOW *)flow);
 }
 
 void delete_node(NODE_FLOW *node){
    free(node);
-}
-void delete_branch(BRANCH_FLOW *branch){
-   free(branch);
 }
 
 void remove_node(GEN_FLOW *removed, GEN_FLOW *nodes[], int length){
@@ -113,19 +77,19 @@ void remove_node(GEN_FLOW *removed, GEN_FLOW *nodes[], int length){
 
    // Unlink all nodes that link to the the removed node
    for(int i = 0; i < length; ++i){
-      if(nodes[i]->type == BRANCH){
-         BRANCH_FLOW *branch = (BRANCH_FLOW *)nodes[i];
-         if(branch->yes.to == removed){
-            branch->yes.to = NULL;
-         }
-         if(branch->no.to == removed){
-            branch->no.to = NULL;
-         }
-      }else if(nodes[i]->type == NODE){
+      if(nodes[i]->type == NODE){
          NODE_FLOW *node = (NODE_FLOW *)nodes[i];
-         if(node->next.to == removed){
-            node->next.to = NULL;
+         for(int j = 0; j < node->num_links; ++i){
+            if(node->links[i].to == removed){
+               // Remove link
+               for(int k = j; k + 1 < node->num_links; ++k){
+                  node->links[k] = node->links[k + 1];
+               }
+               node->num_links--;
+            }
          }
+      }else{
+         UNIMPLEMENTED("Removing Node");
       }
    }
 
@@ -134,11 +98,19 @@ void remove_node(GEN_FLOW *removed, GEN_FLOW *nodes[], int length){
    remove_index(nodes, length, index);
 }
 
-void set_node_link(NODE_FLOW *node, GEN_FLOW *next){
+void append_node_link(NODE_FLOW *node, GEN_FLOW *next){
    if(node == NULL) return;
+   FLOW_LINK link;
 
-   if(next) node->next = create_link_from(node, next);
-   else node->next = empty_link();
+   if(next) link = create_link_from(node, next);
+   else link = empty_link();
+
+   if(node->num_links >= MAXLINKS){
+      fprintf(stderr, "Too many links\n");
+   }else{
+      node->links[node->num_links] = link;
+      ++node->num_links;
+   }
 }
 
 FLOW_LINK _create_link_from(GEN_FLOW *from, GEN_FLOW *to){
@@ -165,9 +137,7 @@ void draw_link(FLOW_LINK *link, Color color){
    }
 
    if(starty < endy){
-      if(link->to->type == BRANCH){
-         endy -= 10;
-      }
+      UNIMPLEMENTED("Drawing Link");
    }else{
       if(link->to->type == NODE){
          endy += text_height + 4;
@@ -223,24 +193,16 @@ void print_vec2(Vector2 v){
    printf("Vec2(%f, %f)\n", v.x, v.y);
 }
 
-void draw_branch(GEN_FLOW *flow){
-   ASSERT_BRANCH_CAST(flow, branch);
-
-   draw_link(&branch->yes, BLUE);
-   draw_link(&branch->no, BLUE);
-
-   DrawTriangle(
-      (Vector2){branch->x, branch->y}, 
-      (Vector2){branch->x + 10.0, branch->y - 10.0}, 
-      (Vector2){branch->x - 10.0, branch->y - 10.0}, 
-      RED
-   );
+void draw_links(FLOW_LINK *links, int num_links, Color color){
+   for(int i = 0; i < num_links; ++i){
+      draw_link(&links[i], color);
+   }
 }
 
 void draw_node(GEN_FLOW *flow){
    ASSERT_NODE_CAST(flow, node);
 
-   draw_link(&node->next, BLACK);
+   draw_links(node->links, node->num_links, BLACK);
 
    DrawRectangle(node->x - (node->text_width)/2, node->y, node->width, node->height, WHITE);
    DrawText(node->value, node->x - node->text_width/2 + 2, node->y + 2, font_size, BLACK);
@@ -252,96 +214,10 @@ void draw_nodes(GEN_FLOW *nodes[], int num_nodes){
       if(nodes[i]->type == NODE){
          draw_node(nodes[i]);
       }else{
-         draw_branch(nodes[i]);
+         UNIMPLEMENTED("Drawing Function");
       }
    }
 }
-
-void draw_graph_helper(GEN_FLOW *graph, GEN_FLOW *seen[], int *nodes_seen){
-   if(graph == NULL || *nodes_seen >= MAXGRAPHNODES) return;
-
-   /* Look to see if node was drawn before, prevents against infinite loops */
-   for(int i = 0; i < *nodes_seen; ++i){
-      if(graph == seen[i]){
-         return;
-      }
-   }
-
-   int text_height = GetFontDefault().baseSize;
-
-   seen[*nodes_seen] = graph;
-   *nodes_seen = *nodes_seen + 1;
-
-   if(graph->type == NODE){
-      NODE_FLOW *node = (NODE_FLOW *)graph;
-      draw_link(&node->next, BLUE);
-
-      draw_graph_helper(node->next.to, seen, nodes_seen);
-
-      int text_width = MeasureText(node->value, font_size);
-
-      if(text_width < 20){
-         text_width = 20;
-      }
-
-      DrawRectangle(node->x - text_width/2, node->y, text_width + 4, text_height + 4, RAYWHITE);
-      DrawText(node->value, node->x - node->text_width/2 + 2, node->y + 2, font_size, BLACK);
-
-      DrawRectangleLines(node->x - text_width/2, node->y, text_width + 4, text_height + 4, BLACK);
-   }else{
-      BRANCH_FLOW *branch = (BRANCH_FLOW *)graph;
-
-      draw_link(&branch->yes, BLUE);
-      draw_link(&branch->no, BLUE);
-  
-      draw_graph_helper(branch->yes.to, seen, nodes_seen);
-      draw_graph_helper(branch->no.to, seen, nodes_seen);
-
-      DrawTriangle(
-         (Vector2){branch->x, branch->y}, 
-         (Vector2){branch->x + 10.0, branch->y - 10.0}, 
-         (Vector2){branch->x - 10.0, branch->y - 10.0}, 
-         RED
-      );
-   }
-}
-
-void draw_graph(GEN_FLOW *graph){
-   GEN_FLOW *seen[MAXGRAPHNODES];
-   int nodes_seen = 0;
-
-   draw_graph_helper(graph, seen, &nodes_seen);
-
-   if(nodes_seen >= MAXGRAPHNODES){
-      printf("Too many nodes on the screen to draw them all\n");
-   }
-}
-/*
-FLOW_LINK *execute_branch(BRANCH_FLOW *branch){
-    int cmp_val = branch->cmp(branch->lhs, branch->lhs);
-    FLOW_LINK *result = &branch->yes;
-    switch(branch->btype){
-        case GT:{
-            if(cmp_val <= 0) result = &branch->no;
-        }break;
-        case LT:{
-            if(cmp_val >= 0) result = &branch->no;
-        }break;
-        case EQ:{
-            if(cmp_val != 0) result = &branch->no;
-        }break;
-        case GE:{
-            if(cmp_val < 0) result = &branch->no;
-        }break;
-        case LE:{
-            if(cmp_val > 0) result = &branch->no;
-        }break;
-    }
-
-    return result; 
-   return NULL;
-}
-*/
 
 GEN_FLOW *get_node_at(GEN_FLOW *nodes[], int num_nodes, int x, int y){
    for(int i = 0; i < num_nodes; ++i){
@@ -351,12 +227,7 @@ GEN_FLOW *get_node_at(GEN_FLOW *nodes[], int num_nodes, int x, int y){
             return nodes[i];
          }
       }else{
-         BRANCH_FLOW *branch = (BRANCH_FLOW *)nodes[i];
-         // width 20 height 10
-         
-         if(point_in_rect(x, y, branch->x - 10, branch->y - 10, 20, 10)){
-            return nodes[i];
-         }
+         UNIMPLEMENTED("");
       }
    }
 

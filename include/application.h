@@ -4,6 +4,8 @@
 #include <linux/limits.h>
 #include <ui.h>
 
+#define TODO() do{ fprintf("TODO(): %s %d\n", __func__, __LINE__); exit(1); }while(0);
+
 /* Begin Flow Structures and Defines */
 
 #define FLOW_VARS()\
@@ -44,7 +46,6 @@ typedef union _bytes{
 } BYTES;
 
 typedef enum _flow{
-   BRANCH,
    NODE,
 } FLOW;
 
@@ -60,34 +61,14 @@ typedef struct _link{
    int midx, midy;
 } FLOW_LINK;
 
-typedef enum _branch_type{
-   GT,
-   LT,
-   EQ,
-   GE,
-   LE
-} BRANCH_TYPE;
-
-typedef struct _branch_flow{
-   FLOW_VARS();
-   /* int (*cmp)(BYTES lhs, BYTES rhs); */
-   BRANCH_TYPE btype;
-   BYTES lhs; // Usually changeable value
-   BYTES rhs; // Usually constant value
-   /*
-   FLOW_LINK yes;
-   FLOW_LINK no;
-   */
-   FLOW_LINK links[20]; 
-   int num_links;
-} BRANCH_FLOW;
-
+#define MAXLINKS 20
 typedef struct _node_flow{
    FLOW_VARS();
    int width, height;
    int text_width;
    char value[128];
-   FLOW_LINK next;
+   FLOW_LINK links[MAXLINKS];
+   int num_links;
 } NODE_FLOW;
 
 /* Begin File Window Structures and Defines */
@@ -140,14 +121,6 @@ typedef struct _link_info{
    char uuid[16];
 } LINK_INFO;
 
-typedef struct _branch_info{
-   int x, y;
-   char uuid[16];
-   BRANCH_TYPE btype;  
-   LINK_INFO links[20];
-   int num_links;
-} BRANCH_INFO;
-
 typedef struct _node_info{
    int x, y;
    char uuid[16];
@@ -160,7 +133,6 @@ typedef struct _node_info{
 
 typedef union _flow_info{
    NODE_INFO node_info;
-   BRANCH_INFO branch_info;
 } FLOW_INFO;
 
 /* Start Global Variables and Defines */
@@ -186,10 +158,9 @@ extern int node_id;
 
 char *gen_type_str(FLOW type);
 
+void draw_links(FLOW_LINK *links, int num_links, Color color);
 void draw_link(FLOW_LINK *link, Color color);
-void draw_branch(GEN_FLOW *branch);
 void draw_node(GEN_FLOW *flow);
-void draw_graph(GEN_FLOW *graph);
 void draw_nodes(GEN_FLOW *nodes[], int num_nodes);
 void draw_directioned_arrow(int x, int y, int startx, int starty, int endx, int endy);
 int uuid_to_index(char *uuid, GEN_FLOW *nodes[], int length);
@@ -198,20 +169,16 @@ FLOW_LINK _create_link_from(GEN_FLOW *from, GEN_FLOW *to);
 
 void free_graph(GEN_FLOW *nodes[], int num_nodes);
 void delete_node(NODE_FLOW *node);
-void delete_branch(BRANCH_FLOW *branch);
 void delete_flow(GEN_FLOW *flow);
 
-GEN_FLOW *create_branch(BRANCH_TYPE btype, int x, int y);
-void set_branch_links(BRANCH_FLOW *branch, GEN_FLOW *yes, GEN_FLOW *no);
 
 GEN_FLOW *create_node(char *value, int x, int y);
-void set_node_link(NODE_FLOW *node, GEN_FLOW *next);
+void append_node_link(NODE_FLOW *node, GEN_FLOW *next);
 
 void remove_node(GEN_FLOW *removed, GEN_FLOW *nodes[], int length);
 
 GEN_FLOW *get_node_at(GEN_FLOW *nodes[], int num_nodes, int x, int y);
 
-// FLOW_LINK *execute_branch(BRANCH_FLOW *branch);
 int int_cmp  (BYTES lhs, BYTES rhs);
 int float_cmp(BYTES lhs, BYTES rhs);
 int str_cmp  (BYTES lhs, BYTES rhs);
@@ -232,21 +199,15 @@ void uninit_filewin(FILEWIN *filewin);
 /* Start Panel Functions */
 
 void init_panels(void);
-void show_branch_flow(void);
 void show_node_flow(void);
-int update_branch_panel(GEN_FLOW *nodes[], int *length);
-void reset_branch_panel();
 void reset_node_panel();
 int update_node_panel(GEN_FLOW *nodes[], int *length);
 void update_panel(GEN_FLOW *nodes[], int *length);
-void clear_branch_panel();
 void clear_node_panel();
 
 /* Being Model Saving Functions */
 
-void branch_flow_info(BRANCH_FLOW *flow, BRANCH_INFO *info);
 void node_flow_info(NODE_FLOW *flow, NODE_INFO *info);
-void branch_from_info(BRANCH_INFO *info, BRANCH_FLOW *flow);
 void node_from_info(NODE_INFO *info, NODE_FLOW *flow);
 void link_from_uuid(GEN_FLOW *from, FLOW_LINK *link, char *uuid, int x, int y, GEN_FLOW *nodes[], int length);
 void save_model(GEN_FLOW *flow[], int length);
