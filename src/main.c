@@ -3,6 +3,8 @@
 #include "application.h"
 #include "utilities.h"
 
+#define G_FONT_SIZE 15
+
 typedef struct {
    Vector2 *items;
    int capacity;
@@ -10,17 +12,19 @@ typedef struct {
 } Vec2List;
 
 Vector2 get_text_center(const char *text){
-   Vector2 text_dim = MeasureTextEx(GetFontDefault(), text, 20, 1.0);
+   Vector2 text_dim = MeasureTextEx(GetFontDefault(), text, G_FONT_SIZE, 1.0);
 
    return (Vector2){.x = text_dim.x / 2, .y = text_dim.y / 2};
 }
 
-void draw_numbered_point(Vector2 *point, int number){
+void draw_point(Vector2 *point, int indexed, int number){
    DrawRectangleV((Vector2){point->x - 5, point->y - 5}, (Vector2){.x = 10, .y = 10}, BLUE);
    // Draw the number
-   const char *num_str = temp_sprintf("%i", number);
-   Vector2 text_pos = {.x = point->x - 5, .y = point->y - 5 - MeasureTextEx(GetFontDefault(), num_str, 20, 1.0).y};
-   DrawTextEx(GetFontDefault(), num_str, text_pos, 20, 1.0, BLACK);
+   if(indexed){
+      const char *num_str = temp_sprintf("%i", number);
+      Vector2 text_pos = {.x = point->x - 5, .y = point->y - 5 - MeasureTextEx(GetFontDefault(), num_str, G_FONT_SIZE, 1.0).y};
+      DrawTextEx(GetFontDefault(), num_str, text_pos, G_FONT_SIZE, 1.0, BLACK);
+   }
 }
 
 void draw_connected_points(Vec2List *points){
@@ -30,10 +34,50 @@ void draw_connected_points(Vec2List *points){
       if(prev){
          DrawLineV(*prev, *vec, BLUE);
       }
-      draw_numbered_point(vec, i);
+      draw_point(vec, 1, i);
       prev = vec;
       i++;
    }
+}
+
+void draw_ui_button(UIButton *button){
+   DrawRectangleRec(button->box, button->background);
+   DrawRectangleLinesEx(button->box, 2.0, BLACK);
+}
+
+void draw_right_panel(Panel *rp){
+   for(int i = 0; i < rp->count; ++i){
+      match_typed(rp->items[i]){
+         case UI_Button:
+            ui_typed_cast(Button, button, &rp->items[i]);
+            draw_ui_button(button);
+         break;
+         case UI_None:
+         case UI_End:
+            assertf(0, "Unimplemented");
+      }
+   }
+}
+
+void create_button_callback(void *self){
+   UIButton *button = (UIButton *)self;
+   button->background = BLUE;
+   *((int *)button->data) = 0;
+}
+
+void select_button_callback(void *self){
+   UIButton *button = (UIButton *)self;
+   button->background = BLUE;
+   *((int *)button->data) = 1;
+}
+
+UIButton ui_button(Rectangle box, const char *text, void *data, ui_callback_function callback){
+   return (UIButton){
+      .box = box,
+      .text = text,
+      .data = data,
+      .call_back = callback
+   };
 }
 
 //------------------------------------------------------------------------------------
@@ -48,12 +92,35 @@ int main(void)
 
    InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
 
+   Font default_font = LoadFontEx("/usr/share/fonts/truetype/noto/NotoMono-Regular.ttf", G_FONT_SIZE, NULL, 0);
+   SetFontDefault(default_font);
+
    SetTargetFPS(60);
    Vec2List points_list = {0};
-
-   Rectangle create_radio_button = {.x = 1025, .y = 25, .width = 50, .height = 25 };
-   Rectangle select_radio_button = {.x = 1100, .y = 25, .width = 50, .height = 25 };
    int button_selected = 0;
+
+   Panel panel = {
+      .bounds = (Rectangle){.x = 1000, .y = 0, .width = 200, .height = 800},
+      .items = {
+         make_ui_element(Button, 
+            ui_button(
+               (Rectangle){.x = 1025, .y = 25, .width = 50, .height = 25 },
+               NULL,
+               &button_selected,
+               create_button_callback
+            )
+         ),
+         make_ui_element(Button,
+            ui_button(
+               (Rectangle){.x = 1100, .y = 25, .width = 50, .height = 25 },
+               NULL,
+               &button_selected,
+               select_button_callback
+            )
+         )
+      },
+      .count = 2
+   };
 
    int selected_edge_index = -1;
 
@@ -77,10 +144,13 @@ int main(void)
                }
             }
          }else{
-            if(CheckCollisionPointRec(mouse_position, create_radio_button)){
-               button_selected = 0;
-            }else if(CheckCollisionPointRec(mouse_position, select_radio_button)){
-               button_selected = 1;
+            for(int i = 0; i < panel.count; ++i){
+               if(panel.items[i].type == UI_Button){
+                  panel.items[i].as.Button.background = RAYWHITE;
+                  if(CheckCollisionPointRec(mouse_position, panel.items[i].as.Button.box)){
+                     call_ui_callback(&(panel.items[i].as.Button));
+                  }
+               }
             }
          }
       }
@@ -94,13 +164,7 @@ int main(void)
       
       draw_connected_points(&points_list);
 
-      if(button_selected == 0){
-         DrawRectangleRec(create_radio_button, BLUE);
-      }else{
-         DrawRectangleRec(select_radio_button, BLUE);
-      }
-      DrawRectangleLinesEx(create_radio_button, 2.0, BLACK);
-      DrawRectangleLinesEx(select_radio_button, 2.0, BLACK);
+      draw_right_panel(&panel);
 
       if(selected_edge_index != -1){
          Vector2 *selected_point = &points_list.items[selected_edge_index];
@@ -109,9 +173,9 @@ int main(void)
          const char *select_text = temp_sprintf("%d: ", selected_edge_index);
          const char *position_text = temp_sprintf("(%.0f, %.0f)", selected_point->x, selected_point->y);
 
-         DrawTextEx(GetFontDefault(), select_text, text_pos, 20, 1.0, BLACK);
+         DrawTextEx(GetFontDefault(), select_text, text_pos, G_FONT_SIZE, 1.0, BLACK);
          text_pos.x += MeasureText(select_text, 20);
-         DrawTextEx(GetFontDefault(), position_text, text_pos, 20, 1.0, BLACK);
+         DrawTextEx(GetFontDefault(), position_text, text_pos, G_FONT_SIZE, 1.0, BLACK);
       }
 
       EndDrawing();

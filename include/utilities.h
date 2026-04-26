@@ -33,6 +33,7 @@
 #define da_foreach(Type, it, da) for(Type *it = (da)->items; it < (da)->items + (da)->count; ++it)
 
 #define assertf(cond, ...) doot_assert(cond, __FILE__, __LINE__, __func__, __VA_ARGS__)
+void doot_assert(int cond, const char *file, int line, const char *func, const char *msg, ...);
 
 const char *temp_sprintf(const char *fmt, ...);
 void *temp_alloc(size_t size);
