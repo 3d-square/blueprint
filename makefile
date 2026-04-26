@@ -4,13 +4,13 @@ LPATH=-L$(HOME)/cutils/bin/ -L.
 RPATH=-Wl,-rpath,$(HOME)/cutils/bin/
 CFLAGS=-Wall -Wextra -Wfatal-errors
 DEFS=
-SRCS=src/main.c src/flow.c src/utils.c src/panel.c src/globals.c src/prints.c src/ui.c src/directory_info.c src/filewin.c
-LANG_SRCS=src/language/parser.c src/language/lang.c src/language/interpreter.c src/language/lexer.c
+SRCS=src/main.c src/utilities.c
+INCS=include/application.h include/utilities.h
 
-all: ctrlf
+all: designer
 
-ctrlf: $(SRCS)
-	gcc $(CFLAGS) $(INC) $(LPATH) $(DEFS) $(RPATH) $(SRCS) -o ctrlf $(LIBS)
+designer: $(SRCS) $(INCS)
+	gcc $(CFLAGS) $(INC) $(LPATH) $(DEFS) $(RPATH) $(SRCS) -o designer $(LIBS)
 
 clean:
-	rm ctrlf
+	rm designer

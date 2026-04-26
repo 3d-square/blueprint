@@ -1,183 +1,129 @@
-#include <stdio.h>
 #include "raylib.h"
-#include <string.h>
-#include <stdlib.h>
-#include <assert.h>
-#include <math.h>
-#include "cutils.h"
-#include "ui.h"
+#include <stdio.h>
 #include "application.h"
+#include "utilities.h"
 
-#define DEBUGF(fmt, ...) printf("[DEBUG]: " fmt, __VA_ARGS__)
-#define DEBUG(f) printf("[DEBUG]: " f "\n")
+typedef struct {
+   Vector2 *items;
+   int capacity;
+   int count;
+} Vec2List;
 
-GEN_FLOW *nodes[MAXGRAPHNODES];
-int num_nodes = 0;
-int mod_index = 0;
-char file_name[64] = {0};
+Vector2 get_text_center(const char *text){
+   Vector2 text_dim = MeasureTextEx(GetFontDefault(), text, 20, 1.0);
 
-void rmb_menu_option_selection(OPTION_MENU *menu){
-   if(update_option_menu(menu)){
-      switch(get_selected_ref(menu)){
-         case 0: // create node_flow
-            mod_index = num_nodes;
-            nodes[num_nodes++] = create_node("Mouse", mouse_position.x, max(menu->y - 15, 0));
-            break;
-         case -1:
-            break;
+   return (Vector2){.x = text_dim.x / 2, .y = text_dim.y / 2};
+}
+
+void draw_numbered_point(Vector2 *point, int number){
+   DrawRectangleV((Vector2){point->x - 5, point->y - 5}, (Vector2){.x = 10, .y = 10}, BLUE);
+   // Draw the number
+   const char *num_str = temp_sprintf("%i", number);
+   Vector2 text_pos = {.x = point->x - 5, .y = point->y - 5 - MeasureTextEx(GetFontDefault(), num_str, 20, 1.0).y};
+   DrawTextEx(GetFontDefault(), num_str, text_pos, 20, 1.0, BLACK);
+}
+
+void draw_connected_points(Vec2List *points){
+   Vector2 *prev = NULL;
+   int i = 0;
+   da_foreach(Vector2, vec, points){
+      if(prev){
+         DrawLineV(*prev, *vec, BLUE);
       }
+      draw_numbered_point(vec, i);
+      prev = vec;
+      i++;
    }
 }
 
+//------------------------------------------------------------------------------------
+// Program main entry point
+//------------------------------------------------------------------------------------
 int main(void)
 {
    // Initialization
    //--------------------------------------------------------------------------------------
-   InitWindow(screenWidth, screenHeight, "Rubik's Cube Timer Application");
-   SetTargetFPS(20);
+   const int screenWidth = 1200;
+   const int screenHeight = 800;
 
-   char *rmb_buttons[] = {"Create Node", "Create Branch"};
-   OPTION_MENU rmb_menu = create_option_menu(0, 0, 75, 150, "RMB", rmb_buttons, 2);
+   InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
 
-   int link = 0;
-   int save_window = 0;
+   SetTargetFPS(60);
+   Vec2List points_list = {0};
 
-   init_panels();
-   BUTTON load_file = create_button(0, 0, 100, 35, "LOAD FILE", 15, WHITE, CENTER_JUSTIFY);
-   BUTTON save = create_button(0, 35, 100, 35, "SAVE", 15, GREEN, CENTER_JUSTIFY);
+   Rectangle create_radio_button = {.x = 1025, .y = 25, .width = 50, .height = 25 };
+   Rectangle select_radio_button = {.x = 1100, .y = 25, .width = 50, .height = 25 };
+   int button_selected = 0;
 
-   // load_model(nodes, &num_nodes);
+   int selected_edge_index = -1;
 
-   GEN_FLOW *link_node;
-
-   FILEWIN select_file;
-   init_filewin(&select_file, 250, 50, 500, 500);
-   
-   TEXT_BOX file_name_box = create_text_box(250, 150, 700, 25, 64, 15);
-   
-   // select_file.visible = 1;
-   // set_cwd(&select_file);
-   // update_filewin_info(&select_file);
-
-   // Main game loop
-   while (!WindowShouldClose())    // Detect window close button or ESC key
+   while (!WindowShouldClose())
    {
-      update_globals();
-
-      if(select_file.visible){
-         update_filewin_info(&select_file, nodes, &num_nodes);
-      }else if(save_window == 1){
-         int status = update_text_box(&file_name_box);
-
-         if(status == 1){
-            if(file_name_box.length > 0){
-               strcpy(file_name, file_name_box.text);
-               printf("TODO(): Save\n");
-               // save_model(nodes, num_nodes);
-               file_name_box.selected = 0;
-               save_window = 0;
-            }else{
-               set_global_message("File cannot be empty");
-            }
-         }else if(status == -1){
-            strcpy(file_name, file_name_box.text);
-            save_window = 0;
-         }
-      }else{
-         if(link == 0){
-            update_panel(nodes, &num_nodes);
-         }
-
-         if(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)){
-            assert(num_nodes <= MAXGRAPHNODES);
-
-            GEN_FLOW *here = get_node_at(nodes, num_nodes, mouse_position.x, mouse_position.y);
-            if(here == NULL){ // there is no node at this location
-               // nodes[num_nodes++] = create_branch(EQ, mouse_position.x, mouse_position.y, NULL);
-               // link = -1;
-               // mod_index = num_nodes - 1;
-               set_visible(&rmb_menu);
-               set_global_message("Right Click");
-               link = 0;
-            
-            }else if(here->type == NODE){
-               mod_index = uuid_to_index(here->uuid, nodes, num_nodes);
-
-               if(mod_index == -1){
-                  link = 0;
-               }else{
-                  link = 1;
-               }
-               set_global_message("Link Node");
-               global_status = 1;
-            }else{
-               set_global_message("Unimplemented Flow Type");
-               global_status = 1;
-            }
-
-            if(rmb_menu.visible && !is_mouse_collision(rmb_menu.x, rmb_menu.y, rmb_menu.width, rmb_menu.height)){
-               set_invisible(&rmb_menu);
-            }
-         }else if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-            if(button_collision(&save)){
-               // set_global_message("Saving...");
-               // save_model(nodes, num_nodes);
-               save_window = 1;
-               strcpy(file_name_box.text, file_name);
-            }else if(button_collision(&load_file)){
-               select_file.visible = 1;
-            }else if(link > 0){
-               link_node = get_node_at(nodes, num_nodes, mouse_position.x, mouse_position.y);
-
-               if(link_node != NULL){
-                  append_node_link((NODE_FLOW *)nodes[mod_index], link_node);
-                  reset_node_panel();
-               }else{
-                  set_global_message("No Node Found");
-               }
-               link = 0;
-               global_status = 0;
-            }else if(link != 0){
-               set_global_message("Unimplemented");
-            }else if(rmb_menu.visible){
-               if(is_mouse_collision(rmb_menu.x, rmb_menu.y, rmb_menu.width, rmb_menu.height)){
-                  if(button_collision(&rmb_menu.close)){
-                     set_invisible(&rmb_menu);
-                  }else{
-                     rmb_menu_option_selection(&rmb_menu);
+      if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+         Vector2 mouse_position = GetMousePosition();
+         // Clicked on the design section
+         if(mouse_position.x < 1000){
+            if(button_selected == 0){
+               da_append(&points_list, mouse_position);
+            }else if(button_selected == 1){
+               int i = 0;
+               selected_edge_index = -1;
+               da_foreach(Vector2, point, &points_list){
+                  if(CheckCollisionPointRec(mouse_position, (Rectangle){point->x - 5, point->y - 5, .width = 10, .height = 10})){
+                     selected_edge_index = i;
+                     break;
                   }
-               }else{
-                  set_invisible(&rmb_menu);
+                  i += 1;
                }
+            }
+         }else{
+            if(CheckCollisionPointRec(mouse_position, create_radio_button)){
+               button_selected = 0;
+            }else if(CheckCollisionPointRec(mouse_position, select_radio_button)){
+               button_selected = 1;
             }
          }
       }
 
-      // printf("focus:%d\n", focus);
+
+      // Draw
+      //----------------------------------------------------------------------------------
       BeginDrawing();
-         ClearBackground(RAYWHITE);
 
-         draw_nodes(nodes, num_nodes);
+      ClearBackground(RAYWHITE);
+      
+      draw_connected_points(&points_list);
 
-         DrawRectangle(screenWidth - message_width, 0, message_width, 50, DARKGRAY);
-         DrawRectangleLines(screenWidth - (message_width), 0, message_width, 50, BLACK);
-         DrawText(screen_message, screenWidth - message_width + 10, 17, 15, RED);
+      if(button_selected == 0){
+         DrawRectangleRec(create_radio_button, BLUE);
+      }else{
+         DrawRectangleRec(select_radio_button, BLUE);
+      }
+      DrawRectangleLinesEx(create_radio_button, 2.0, BLACK);
+      DrawRectangleLinesEx(select_radio_button, 2.0, BLACK);
 
-         draw_button(&save);
-         draw_button(&load_file);
-         show_node_flow();
-         draw_option_menu(&rmb_menu);
-         draw_filewin(&select_file);
-         if(save_window) draw_text_box(&file_name_box);
+      if(selected_edge_index != -1){
+         Vector2 *selected_point = &points_list.items[selected_edge_index];
+         Vector2 text_pos = {.x = 1025, .y = 100};
+
+         const char *select_text = temp_sprintf("%d: ", selected_edge_index);
+         const char *position_text = temp_sprintf("(%.0f, %.0f)", selected_point->x, selected_point->y);
+
+         DrawTextEx(GetFontDefault(), select_text, text_pos, 20, 1.0, BLACK);
+         text_pos.x += MeasureText(select_text, 20);
+         DrawTextEx(GetFontDefault(), position_text, text_pos, 20, 1.0, BLACK);
+      }
+
       EndDrawing();
+      //----------------------------------------------------------------------------------
+      //
+      temp_reset();
    }
 
-   delete_text_box(&file_name_box);
-   uninit_filewin(&select_file);
-   delete_option_menu(&rmb_menu);
-   free_graph(nodes, num_nodes);
-   CloseWindow();
+   // De-Initialization
+   //--------------------------------------------------------------------------------------
+   CloseWindow();        // Close window and OpenGL context
+                         //--------------------------------------------------------------------------------------
 
    return 0;
 }
-
