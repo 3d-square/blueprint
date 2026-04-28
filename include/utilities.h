@@ -33,6 +33,18 @@
 #define da_foreach(Type, it, da) for(Type *it = (da)->items; it < (da)->items + (da)->count; ++it)
 
 #define assertf(cond, ...) doot_assert(cond, __FILE__, __LINE__, __func__, __VA_ARGS__)
+
+typedef struct _Arena {
+   void *arena;
+   size_t count;
+   size_t capacity;
+} Arena;
+
+Arena arena_create(size_t requested);
+void arena_delete(Arena *arena);
+void arena_clear(Arena *arena);
+void *arena_alloc(Arena *arena, size_t requested);
+
 void doot_assert(int cond, const char *file, int line, const char *func, const char *msg, ...);
 
 const char *temp_sprintf(const char *fmt, ...);
