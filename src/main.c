@@ -55,13 +55,13 @@ void draw_ui_button(UIButton *button){
 
 void draw_right_panel(Panel *rp){
    for(int i = 0; i < rp->count; ++i){
-      match_typed(rp->items[i]){
-         case UI_Button:
-            ui_typed_cast(Button, button, rp->items[i]);
+      switch(rp->items[i]->type){
+         case UIButtonType:
+            UIButton *button = (UIButton *)rp->items[i];
             draw_ui_button(button);
          break;
-         case UI_None:
-         case UI_End:
+         case UINoneType:
+         case UIEndType:
             assertf(0, "Unimplemented");
       }
    }
@@ -80,7 +80,7 @@ void create_button_callback(void *self){
    *(data->data) = 0;
    
    for(int i = 0; i < data->size; ++i){
-      ui_typed_cast(Button, btn, data->list[i]);
+      UIButton *btn = (UIButton *)data->list[i];
       btn->background = RAYWHITE;
    }
 }
@@ -92,7 +92,7 @@ void select_button_callback(void *self){
    *(data->data) = 1;
    
    for(int i = 0; i < data->size; ++i){
-      ui_typed_cast(Button, btn, data->list[i]);
+      UIButton *btn = (UIButton *)data->list[i];
       btn->background = RAYWHITE;
    }
 }
@@ -104,30 +104,6 @@ void connect_ends_callback(void *self){
    *data = !(*data);
    button->background = bgs[*data];
 
-}
-
-UIButton *panel_add_button(Panel *panel, Color color, Rectangle box, const char *text, ui_callback_function callback){
-   UIButton *button = arena_alloc(&panel->panel_arena, sizeof(UIButton));
-   button->type = UI_Button;
-   button->background = color;
-   button->box = box;
-   button->text = text;
-   button->call_back = callback;
-
-   panel->items[panel->count] = (UIElement *)button;
-   panel->count++;
-
-   return button;
-}
-
-void panel_init(Panel *panel, Rectangle bounds){
-   memset(panel, 0, sizeof(Panel));
-   panel->panel_arena = arena_create(PANEL_ARENA_SIZE);
-   panel->bounds = bounds;
-}
-
-void panel_destroy(Panel *panel){
-   arena_delete(&panel->panel_arena);
 }
 
 //------------------------------------------------------------------------------------
@@ -150,20 +126,18 @@ int main(void)
 
    Panel panel;
    panel_init(&panel, (Rectangle){.x = 1000, .y = 0, .width = 200, .height = 800});
-   UIButton *create_button = panel_add_button(
-      &panel,
-      BLUE,
-      (Rectangle){.x = 1025, .y = 25, .width = 50, .height = 25 },
-      NULL,
-      create_button_callback
+   UIButton *create_button = panel_add_element( &panel, UIButton,
+      .background = BLUE,
+      .bounds     = (Rectangle){.x = 1025, .y = 25, .width = 50, .height = 25 },
+      .text       = NULL,
+      .callback   = create_button_callback
    );
 
-   UIButton *select_button = panel_add_button(
-      &panel,
-      RAYWHITE,
-      (Rectangle){.x = 1100, .y = 25, .width = 50, .height = 25 },
-      NULL,
-      select_button_callback
+   UIButton *select_button = panel_add_element(&panel, UIButton,
+      .background = RAYWHITE,
+      .bounds     = (Rectangle){.x = 1100, .y = 25, .width = 50, .height = 25 },
+      .text       = NULL,
+      .callback   = select_button_callback
    );
 
    // Used by the create button callback function
@@ -182,12 +156,11 @@ int main(void)
    select_button_data->data = &button_selected;
    select_button->data = select_button_data;
 
-   UIButton *connected_button = panel_add_button(
-      &panel,
-      RAYWHITE,
-      (Rectangle){.x = 1100, .y = 75, .width = 25, .height = 25 },
-      NULL,
-      connect_ends_callback
+   UIButton *connected_button = panel_add_element(&panel, UIButton,
+      .background = RAYWHITE,
+      .bounds     = (Rectangle){.x = 1100, .y = 75, .width = 25, .height = 25 },
+      .text       = NULL,
+      .callback   = connect_ends_callback
    );
    connected_button->data = &connect_ends;
 
@@ -214,8 +187,8 @@ int main(void)
             }
          }else{
             for(int i = 0; i < panel.count; ++i){
-               if(panel.items[i]->type == UI_Button){
-                  ui_typed_cast(Button, button, panel.items[i]);
+               if(panel.items[i]->type == UIButtonType){
+                  UIButton *button = (UIButton *)panel.items[i];
                   if(CheckCollisionPointRec(mouse_position, button->box)){
                      call_ui_callback(button);
                      break;

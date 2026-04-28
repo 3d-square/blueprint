@@ -2,19 +2,19 @@
 #define APPLICATION_H
 
 #include "utilities.h"
+#include "raylib.h"
 #include <stdarg.h>
 
 typedef void (*ui_callback_function)(void *self);
 
-#define UI_BUTTON(Box, Text, Data, Callback) (UIButton){.box = (Rectangle)box, .text = Text, .data = Data, .call_back = Callback}
-#define call_ui_callback(Btn) (Btn)->call_back((Btn))
+#define call_ui_callback(Btn) (Btn)->callback((Btn))
 
 #define PANEL_ARENA_SIZE (4 * 1024)
 
 typedef enum {
-   UI_None   = 0,
-   UI_Button = 1,
-   UI_End    = 2
+   UINoneType   = 0,
+   UIButtonType = 1,
+   UIEndType    = 2
 } UIElementType;
 
 typedef struct {
@@ -22,7 +22,7 @@ typedef struct {
    Rectangle box;
    const char *text;
    void *data;
-   ui_callback_function call_back;
+   ui_callback_function callback;
    Color background;
 } UIButton;
 
@@ -37,13 +37,21 @@ typedef struct {
    int count;
 } Panel;
 
+typedef struct {
+   Rectangle bounds;
 
-#define match_typed(Strct) switch((Strct)->type) 
+   Color background;
 
-#define ui_typed_cast(Type, Var, UIEle) \
-   assertf((UIEle)->type == UI_##Type, "Expected type %d(UI_"#Type") instead got %d: ", UI_##Type, (UIEle)->type); \
-   UI##Type *Var = ((UI##Type *)(UIEle))
+   const char *text;
+   void *data;
 
+   ui_callback_function callback;
+} UIElementOptions;
 
+UIElement *panel_add(Panel *panel, UIElementType type, UIElementOptions opts);
+void panel_init(Panel *panel, Rectangle bounds);
+void panel_destroy(Panel *panel);
+
+#define panel_add_element(Panel, Typ, ...) ((Typ *)panel_add((Panel), (Typ##Type), (UIElementOptions){__VA_ARGS__}))
 
 #endif

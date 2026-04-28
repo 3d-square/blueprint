@@ -4,7 +4,7 @@ LPATH=-L$(HOME)/cutils/bin/ -L.
 RPATH=-Wl,-rpath,$(HOME)/cutils/bin/
 CFLAGS=-Wall -Wextra -Wfatal-errors
 DEFS=
-SRCS=src/main.c src/utilities.c
+SRCS=src/main.c src/utilities.c src/ui.c
 INCS=include/application.h include/utilities.h
 
 all: designer
